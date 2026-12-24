@@ -8,7 +8,7 @@
 | [Sit-to-stand aid](#sit-to-stand-aid) | Non-electric chair and standing lift in one | [sit-to-stand-aid/](sit-to-stand-aid/) |
 | [Stair-climbing wheelchair](#stair-climbing-wheelchair) | Electric wheelchair that climbs stairs on tracks | [stair-climbing-wheelchair/](stair-climbing-wheelchair/) |
 
-Also here: [files in each folder](#files-in-each-folder)
+Also here: [files in each folder](#files-in-each-folder), [license](#license)
 
 ## Sit-to-stand aid
 A non-electric chair and standing lift in one, with a rotating footplate. Concept only, not ready for use by a person.
@@ -32,3 +32,6 @@ An electric wheelchair that climbs stairs on tracks and raises the user to stand
 | `.stl` | Mesh of the default pose |
 | `preview_*.png` | Preview images |
 | `blueprint.svg` | Blueprint drawing |
+
+## License
+[MIT](LICENSE), copyright 2026 r0nt3ch.
