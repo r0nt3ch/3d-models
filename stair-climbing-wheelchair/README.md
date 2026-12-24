@@ -3,7 +3,7 @@
 Source: `stair_climbing_wheelchair.sculta` (millimetres). Pose values are at the top of the file.
 Rebuild: `npx sculta-3d eval --scene --smooth 35 --out out.glb,out.stl stair_climbing_wheelchair.sculta`
 
-Designed for straight stairs with large landings. Plan: https://claude.ai/artifact/M8xwdNTqYKJQuEZfdFFvkA
+Designed for straight stairs with large landings.
 Two earlier versions are not included in this repo: version 1 (split tracks, big wheels in front) and version 2 (thin wheel arms, weight not yet added up).
 
 ## What changed from version 2
