@@ -1,0 +1,231 @@
+# Stair-climbing standing electric wheelchair (concept model, version 3: one-piece tracks, rear drive wheels on sized arms)
+# Z-up, X = forward, millimetres. Change the pose values and re-run.
+units("mm")
+
+# ---- Pose: seat ----
+SEAT = 0       # seat angle about its front edge: 0 = sitting, 22 = helped sit-to-stand, 80 = standing
+LIFT = 0       # seat column travel, 0 to 200
+SHIFT = 0      # seat slides back over the base: 0, or 200 on stairs
+BACK = 0       # backrest lean: 0 = normal (8 degrees reclined), 2 = near upright for standing
+# ---- Pose: footplate, arms, knee pads ----
+FOOT = 75      # underside of the footplate above the wheels' floor: 2 = on the floor, 75 = driving, 135 = stairs
+TURN = 0       # footplate rotation: 0 = facing out, 180 = facing the chair (stops every 90)
+KNEE = 0       # knee pads: 0 = parked, 42 = in front of the shins
+ARM = 0        # lifting arms: 0 = armrests, up to 45
+ARMX = 0       # lifting arm extension, 0 to 280
+LEAN = 0       # seat leans back: 0, or 20 on stairs so the weight rests on the tracks
+# ---- Pose: wheels ----
+# The tracks are one solid piece each and never move. The wheels move instead
+WHEEL = 12.88  # rear wheel arms, degrees below level: 12.88 = driving, -12 = clear of the stairs, up to 75 = lifting the chair
+CASTOR = 0     # front castors raised: 0 = driving, 90 = clear of the stairs
+TRACK = 0      # tracks run: lug position, 0 to 40
+# ---- Pose: whole chair ----
+PITCH = 0      # stair angle under the base. The seat levels itself by the same amount
+BX = 0         # base position
+BZ = 0
+
+HX = 870       # seat hinge (front edge), x
+HZ = 475       # seat hinge, z
+PVX = 620      # levelling pivot, x
+PVZ = 400      # levelling pivot, z
+
+# ================= FRAMES OF REFERENCE =================
+def Base(m) = m | rot(0, PITCH, 0) | move(BX, 0, BZ)
+def Seat(m) = Base(m | move(-PVX, 0, -PVZ) | rot(0, -PITCH - LEAN, 0) | move(PVX - SHIFT, 0, PVZ + LIFT))
+def Pan(m) = Seat(m | move(-HX, 0, -HZ) | rot(0, SEAT, 0) | move(HX, 0, HZ))
+_ax = HX - 430 * cos(SEAT * pi / 180) + 25 * sin(SEAT * pi / 180)
+_az = HZ + 430 * sin(SEAT * pi / 180) + 25 * cos(SEAT * pi / 180)
+def Back(m) = Seat(m | move(-440, 0, -500) | rot(0, BACK - 8, 0) | move(_ax, 0, _az))
+def Arm(m) = Back(m | move(-470, 0, -695) | rot(0, 8 - BACK - ARM, 0) | move(470, 0, 695))
+def Foot(m) = Seat(m | move(0, 0, FOOT))
+
+# ================= POWERED BASE =================
+base_body = Base(union([
+    box(730, 372, 130, at=(485, 0, 250)) | bevel(vertical, 45, segs=5) | bevel(top_rim, 14, segs=3),
+    box(90, 300, 70, at=(150, 0, 235)) | bevel(all, 12, segs=2)
+  ]) | cut(box(570, 62, 130, at=[(420, 141, 285), (420, -141, 285)]))) | mat("body_white", color=(0.91, 0.92, 0.93), metallic=0.1, roughness=0.35)
+base_band = Base(box(640, 376, 26, at=(485, 0, 215)))
+  | mat("accent_teal", color=(0.05, 0.42, 0.45), roughness=0.5)
+base_undertray = Base(box(690, 356, 18, at=(485, 0, 180)) | bevel(vertical, 40, segs=4))
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+seat_slide_tracks = Base(box(520, 26, 16, at=[(520, 90, 322), (520, -90, 322)]))
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+tail_lights = Base(box(8, 46, 16, at=[(104, 95, 250), (104, -95, 250)]))
+  | mat("light_red", color=(0.85, 0.06, 0.06), emissive=(0.5, 0.02, 0.02))
+stair_sensors = Base(union([box(10, 90, 22, at=(103, 0, 250)), cyl(9, 8, axis=x, at=[(98, 28, 250), (98, -28, 250)])]))
+  | mat("sensor_black", color=(0.03, 0.03, 0.04), roughness=0.15)
+estop_base = Base(cyl(24, 8, axis=y, at=(690, -189, 290)))
+  | mat("estop_yellow", color=(0.98, 0.80, 0.05), roughness=0.5)
+estop_button = Base(cyl(16, 20, axis=y, at=(690, -198, 290)))
+  | mat("estop_red", color=(0.85, 0.06, 0.06), roughness=0.4)
+
+# Big drive wheels at the rear, on powered swing arms
+_wx = 600 - 359 * cos(WHEEL * pi / 180)
+_wz = 250 - 359 * sin(WHEEL * pi / 180)
+wheel_tyres = Base(cyl(170, 55, axis=y, segs=64, at=[(_wx, 316, _wz), (_wx, -316, _wz)]) | bevel(sharp, 12, segs=3))
+  | mat("rubber", color=(0.13, 0.13, 0.14), roughness=0.85)
+wheel_rims = Base(cyl(112, 58, axis=y, segs=48, at=[(_wx, 316, _wz), (_wx, -316, _wz)]))
+  | mat("rim_grey", color=(0.62, 0.65, 0.68), metallic=0.5, roughness=0.4)
+wheel_caps = Base(cyl(44, 62, axis=y, segs=32, at=[(_wx, 316, _wz), (_wx, -316, _wz)]))
+  | mat("accent_teal", color=(0.05, 0.42, 0.45), roughness=0.5)
+_arm = box(359, 14, 70, at=(-179.5, 0, 0)) | bevel(all, 4, segs=2) | rot(0, -WHEEL, 0) | move(600, 0, 250)
+wheel_arms = Base(union([_arm | move(0, 275, 0), _arm | move(0, -275, 0), cyl(24, 170, axis=y, at=[(600, 195, 250), (600, -195, 250)]), cyl(44, 14, axis=y, at=[(600, 275, 250), (600, -275, 250)]), cyl(34, 14, axis=y, at=[(_wx, 276, _wz), (_wx, -276, _wz)])]))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+
+# Lever and linear actuator that turn each wheel arm: 90 mm lever, 115 mm of travel, inside slots in the base
+_lx = 600 + 90 * cos((75 + WHEEL) * pi / 180)
+_lz = 250 + 90 * sin((75 + WHEEL) * pi / 180)
+_al = sqrt((_lx - 160) * (_lx - 160) + (_lz - 270) * (_lz - 270))
+_au = (_lx - 160) / _al
+_aw = (_lz - 270) / _al
+wheel_levers = Base(union([box(90, 12, 30, at=(45, 0, 0)) | rot(0, -75 - WHEEL, 0) | move(600, y, 250) for y in [122, -122]] + [cyl(9, 40, axis=y, at=[(_lx, 136, _lz), (_lx, -136, _lz)])]))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+wheel_drive_bodies = [Base(tube([(160, y, 270), (160 + 330 * _au, y, 270 + 330 * _aw)], r=20)) for y in [150, -150]]
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+wheel_drive_rods = [Base(tube([(160 + 320 * _au, y, 270 + 320 * _aw), (_lx, y, _lz)], r=10)) for y in [150, -150]]
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+
+# Front castors beside the footplate, on posts that pull up
+castor_beams = Base(union([
+    box(44, 128, 36, at=[(800, 244, 236), (800, -244, 236)]),
+    box(310, 24, 36, at=[(933, 302, 236), (933, -302, 236)]),
+    cyl(20, 70, at=[(1086, 302, 240), (1086, -302, 240)])
+  ])) | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+castor_forks = Base(union([
+    cyl(11, 130, at=[(1086, 302, 225 + CASTOR), (1086, -302, 225 + CASTOR)]),
+    box(64, 46, 8, at=[(1074, 302, 158 + CASTOR), (1074, -302, 158 + CASTOR)]),
+    box(30, 5, 92, at=[(1060, 324, 112 + CASTOR), (1060, 280, 112 + CASTOR), (1060, -324, 112 + CASTOR), (1060, -280, 112 + CASTOR)])
+  ])) | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+castor_tyres = Base(cyl(75, 34, axis=y, segs=48, at=[(1060, 302, 75 + CASTOR), (1060, -302, 75 + CASTOR)]) | bevel(sharp, 7, segs=2))
+  | mat("rubber", color=(0.13, 0.13, 0.14), roughness=0.85)
+castor_hubs = Base(cyl(44, 37, axis=y, segs=36, at=[(1060, 302, 75 + CASTOR), (1060, -302, 75 + CASTOR)]))
+  | mat("rim_grey", color=(0.62, 0.65, 0.68), metallic=0.5, roughness=0.4)
+
+# ================= STAIR TRACKS (one solid piece each side, own motors, brakes and battery) =================
+# Side profile: flat run, then the rear end sweeps up so it rides over the next step. One belt, one rigid frame
+_ua = atan2(130, 180)      # rear upsweep
+_ub = atan2(130, 1140)     # slope of the top run
+def Hull(r) = [(1200, 50 - r)] + [(1200 + r * sin(i * (pi + _ub) / 14), 50 - r * cos(i * (pi + _ub) / 14)) for i in range(1, 15)] + [(60 - r * sin(_ub + i * (pi - _ua - _ub) / 12) , 180 + r * cos(_ub + i * (pi - _ua - _ub) / 12)) for i in range(0, 13)] + [(240 - r * sin(_ua - i * _ua / 4), 50 - r * cos(_ua - i * _ua / 4)) for i in range(0, 5)]
+_to = Hull(42)
+_ti = Hull(30)
+_tf = Hull(22)
+def Track(m) = Base(m | move(0, 0, 50))
+# extrude2d lies in XY; rot(90,0,0) stands it up in XZ
+track_belts = [Track(extrude2d(_to, -25, 25, holes=[_ti]) | rot(90, 0, 0) | move(0, y, 0)) for y in [240, -240]]
+  | mat("track_rubber", color=(0.09, 0.09, 0.10), roughness=0.9)
+_la = box(14, 50, 12, at=[(270 + 40 * i + TRACK, 240, 6) for i in range(23)] + [(270 + 40 * i + TRACK, -240, 6) for i in range(23)])
+_lb = box(14, 50, 12, at=[(-215 + 40 * i + TRACK, 240, -44) for i in range(5)] + [(-215 + 40 * i + TRACK, -240, -44) for i in range(5)]) | rot(0, _ua * 180 / pi, 0) | move(240, 0, 50)
+_lc = box(14, 50, 12, at=[(30 + 40 * i - TRACK, 240, 44) for i in range(1, 29)] + [(30 + 40 * i - TRACK, -240, 44) for i in range(1, 29)]) | rot(0, _ub * 180 / pi, 0) | move(60, 0, 180)
+track_lugs = Track(union([_la, _lb, _lc]))
+  | mat("lug_orange", color=(0.96, 0.45, 0.08), roughness=0.7)
+track_frames = [Track(extrude2d(_tf, -17, 17) | rot(90, 0, 0) | move(0, y, 0)) for y in [240, -240]]
+  | mat("rail_blue", color=(0.10, 0.36, 0.75), metallic=0.3, roughness=0.4)
+track_rollers = Track(cyl(18, 44, axis=y, at=[(1200, 240, 50), (1200, -240, 50), (240, 240, 50), (240, -240, 50), (60, 240, 180), (60, -240, 180), (600, 240, 50), (600, -240, 50), (900, 240, 50), (900, -240, 50)]))
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+track_mounts = Base(box(70, 30, 34, at=[(190, 200, 185), (190, -200, 185), (720, 200, 185), (720, -200, 185)]))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+track_mount_plates = Base(box(70, 6, 110, at=[(190, 212, 147), (190, -212, 147), (720, 212, 147), (720, -212, 147)]))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+
+# ================= SEAT COLUMN AND LEVELLING =================
+column_carriage = Base(box(170, 230, 22, at=(PVX - SHIFT, 0, 340)) | bevel(vertical, 12, segs=2))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+column_inner = Base(box(90, 110, 170 + LIFT, z0=205, at=(PVX - SHIFT, 0, 0)))
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+levelling_drive = Base(cyl(42, 330, axis=y, at=(PVX - SHIFT, 0, PVZ + LIFT)))
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+
+# ================= SEAT FRAME (stays level) =================
+seat_frame = Seat(union([
+    box(445, 30, 28, at=[(652, 185, 447), (652, -185, 447)]),
+    box(28, 400, 28, at=[(445, 0, 447), (860, 0, 447)]),
+    box(60, 14, 60, at=[(PVX, 172, 420), (PVX, -172, 420)]),
+    cyl(12, 430, axis=y, at=(HX, 0, HZ))
+  ])) | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+
+# Standing actuators, two-stage, drawn between their pins for any seat angle
+_px = HX - 215 * cos(SEAT * pi / 180) - 5 * sin(SEAT * pi / 180)
+_pz = HZ + 215 * sin(SEAT * pi / 180) - 5 * cos(SEAT * pi / 180)
+_pl = sqrt((_px - 450) * (_px - 450) + (_pz - 300) * (_pz - 300))
+_pu = (_px - 450) / _pl
+_pw = (_pz - 300) / _pl
+stand_actuator_bodies = [Seat(tube([(450, y, 300), (450 + 190 * _pu, y, 300 + 190 * _pw)], r=19)) for y in [225, -225]]
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+stand_actuator_rods = [Seat(tube([(450 + 170 * _pu, y, 300 + 170 * _pw), (_px, y, _pz)], r=10)) for y in [225, -225]]
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+stand_actuator_brackets = Seat(box(34, 12, 165, at=[(450, 203, 372), (450, -203, 372)]))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+stand_actuator_pins = Pan(cyl(9, 450, axis=y, at=(HX - 215, 0, HZ - 5)))
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+
+# ================= SEAT AND BACKREST =================
+seat_pan = Pan(box(430, 420, 14, at=(HX - 215, 0, HZ + 7)))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+_cush = [(445, 490), (862, 490), (876, 497), (879, 510), (870, 524), (850, 532), (800, 536), (458, 536), (445, 524)]
+seat_cushion = Pan(extrude2d(_cush, -215, 215) | rot(90, 0, 0))
+  | mat("cushion_teal", color=(0.05, 0.42, 0.45), roughness=0.75)
+back_frame = Back(union([
+    tube([(440, y, 500), (404, y, 520), (398, y, 1010)], r=14) for y in [170, -170]
+  ] + [box(20, 340, 60, at=[(398, 0, 640), (398, 0, 960)]), box(14, 60, 180, at=(396, 0, 1070))]))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+back_pad = Back(box(52, 410, 470, at=(438, 0, 805)) | bevel(all, 18, segs=4))
+  | mat("cushion_teal", color=(0.05, 0.42, 0.45), roughness=0.75)
+lumbar_pad = Back(box(24, 330, 130, at=(464, 0, 680)) | bevel(all, 11, segs=3))
+  | mat("cushion_light", color=(0.12, 0.55, 0.57), roughness=0.75)
+head_pad = Back(box(56, 230, 130, at=(424, 0, 1165)) | bevel(all, 22, segs=4))
+  | mat("cushion_teal", color=(0.05, 0.42, 0.45), roughness=0.75)
+# Side pads keep the chest centred when standing and on stairs
+side_pads = Back(box(80, 22, 130, at=[(492, 207, 880), (492, -207, 880)]) | bevel(all, 11, segs=3))
+  | mat("cushion_light", color=(0.12, 0.55, 0.57), roughness=0.75)
+side_pad_arms = Back(box(90, 12, 30, at=[(425, 214, 880), (425, -214, 880)]))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+
+# ================= ARMRESTS THAT BECOME LIFTING ARMS =================
+arm_brackets = Back(union([box(56, 90, 40, at=[(415, 222, 695), (415, -222, 695)]), box(80, 14, 40, at=[(450, 260, 695), (450, -260, 695)])]))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+arm_hinges = Back(cyl(25, 44, axis=y, at=[(470, 268, 695), (470, -268, 695)]))
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+arm_beams = Arm(box(360, 30, 30, at=[(650, 268, 695), (650, -268, 695)]))
+  | mat("body_white", color=(0.91, 0.92, 0.93), metallic=0.1, roughness=0.35)
+arm_extensions = Arm(box(330, 18, 18, at=[(665 + ARMX, 268, 695), (665 + ARMX, -268, 695)]))
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+arm_pads = Arm(box(270, 58, 28, at=[(625, 268, 724), (625, -268, 724)]) | bevel(all, 10, segs=3))
+  | mat("dark_soft", color=(0.16, 0.17, 0.19), roughness=0.8)
+hand_grips = [Arm(tube([(825 + ARMX, y, 695), (850 + ARMX, y, 712), (950 + ARMX, y, 712)], r=16)) for y in [268, -268]]
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+sling_hooks = [Arm(tube([(850 + ARMX, y, 700), (850 + ARMX, y, 666), (866 + ARMX, y, 658), (880 + ARMX, y, 668)], r=6)) for y in [246, -246]]
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+joystick_pod = Arm(box(74, 56, 34, at=(797, -268, 726)) | bevel(all, 8, segs=3))
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+joystick = Arm(union([cyl(5, 34, at=(797, -268, 758)), sphere(12, segs=20, at=(797, -268, 778))]))
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+control_screen = Arm(box(90, 64, 14, at=(805, 268, 736)) | bevel(all, 5, segs=2))
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+control_screen_glass = Arm(box(76, 50, 3, at=(805, 268, 744)))
+  | mat("screen_blue", color=(0.15, 0.55, 0.85), emissive=(0.05, 0.25, 0.4))
+
+# ================= FOOTPLATE, KNEE PADS =================
+leg_tubes = [Seat(tube([(866, y, 449), (925, y, 400), (925, y, 250)], r=10)) for y in [197, -197]]
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+leg_tube_inner = [Foot(tube([(925, y, 380 - FOOT), (925, y, 12)], r=7)) for y in [197, -197]]
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+footplate_carrier = Foot(box(230, 408, 8, at=(1030, 0, 4)))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+footplate_bearing = Foot(pipe(110, 80, 6) | move(1085, 0, 11))
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+footplate_disc = Foot(cyl(203, 10, segs=72, at=(1085, 0, 19)))
+  | mat("turntable_grey", color=(0.45, 0.49, 0.53), metallic=0.3, roughness=0.6)
+_ftp = [(-125, -40), (90, -44), (122, -22), (122, 22), (90, 44), (-125, 40)]
+_arrow = [(-60, -8), (20, -8), (20, -26), (62, 0), (20, 26), (20, 8), (-60, 8)]
+footplate_marks = Foot(union([extrude2d(_ftp, 23, 26) | move(0, 100, 0), extrude2d(_ftp, 23, 26) | move(0, -100, 0), extrude2d(_arrow, 23, 26)]) | rot(0, 0, TURN) | move(1085, 0, 0))
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+_kpad = box(120, 34, 130) | bevel(all, 13, segs=3) | rot(0, 0, KNEE - KNEE * 90 / 42) | move(212, 0, 470)
+_kpad_r = box(120, 34, 130) | bevel(all, 13, segs=3) | rot(0, 0, KNEE * 90 / 42 - KNEE) | move(212, 0, 470)
+_karm = box(200, 14, 24, at=(105, 0, 470))
+_khub = cyl(16, 60, at=(0, 0, 470))
+knee_pad_left = Seat(_kpad | rot(0, 0, -KNEE) | move(925, 240, 0))
+  | mat("cushion_teal", color=(0.05, 0.42, 0.45), roughness=0.75)
+knee_pad_right = Seat(_kpad_r | rot(0, 0, KNEE) | move(925, -240, 0))
+  | mat("cushion_teal", color=(0.05, 0.42, 0.45), roughness=0.75)
+knee_arms = Seat(union([union([_karm, _khub]) | rot(0, 0, -KNEE) | move(925, 240, 0), union([_karm, _khub]) | rot(0, 0, KNEE) | move(925, -240, 0), box(24, 24, 90, at=[(925, 230, 425), (925, -230, 425)]), box(26, 40, 20, at=[(925, 218, 385), (925, -218, 385)])]))
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
