@@ -1,5 +1,6 @@
-# Two-in-one sit-to-stand aid, NON-ELECTRIC
+# Two-in-one sit-to-stand aid, NON-ELECTRIC, VERSION 2 (side pump pedal)
 # Chair mode: gas springs raise the seat. Lift mode: a foot pump raises the lifting arms.
+# Maximum user weight 100 kg. Wall thicknesses are in README.md.
 # Z-up, X = forward, millimetres. Change the pose values and re-run.
 units("mm")
 
@@ -11,6 +12,8 @@ LEGX = 0      # lift mode: base leg extension, 0 or 240
 PLATE = 0     # turntable slide: 0 = parked at the rear, 480 = under the feet
 TURN = 0      # turntable rotation: 0 = facing the backrest, 180 = facing out, ready to sit
 KNEE = 0      # knee pads: 0 = parked along the legs, 68 = swung in front of the shins
+PEDAL = 10    # foot pump pedal: 10 = up, -15 = pressed
+FOLD = 90     # pedal tread: 90 = folded up against the leg, 0 = out for use
 
 PX = -50      # lifting arm hinge, x
 PZ = 640      # lifting arm hinge, z (carriage down)
@@ -50,7 +53,7 @@ castor_brakes = box(42, 30, 9, rot=(0, -18, 0), at=[(x - 62, y, 108) for (x, y) 
 
 
 # ================= LIFTING CARRIAGE (moves by LIFT) =================
-sleeves = [box(92, 60, 420, z0=205, at=(-20, y, 0)) | bevel(vertical, 9, segs=3) | cut(box(76, 45, 480, z0=160, at=(-20, y, 0))) for y in [CY, -CY]]
+sleeves = [box(92, 60, 403, z0=205, at=(-20, y, 0)) | bevel(vertical, 9, segs=3) | cut(box(76, 45, 480, z0=160, at=(-20, y, 0))) for y in [CY, -CY]]
   | move(0, 0, LIFT)
   | mat("frame_white", color=(0.90, 0.91, 0.92), metallic=0.15, roughness=0.35)
 
@@ -94,13 +97,15 @@ lumbar_pad = box(26, 340, 120) | bevel(all, 11, segs=4) | rot(0, -_bk, 0) | move
   | mat("cushion_light", color=(0.12, 0.55, 0.57), roughness=0.75)
 
 # Armrests: rise with the seat, become handrails when standing
-arm_rear_brackets = box(140, 34, 16, at=[(-125, CY, 634), (-125, -CY, 634)]) | move(0, 0, LIFT)
+arm_rear_brackets = box(140, 34, 34, at=[(-125, CY, 625), (-125, -CY, 625)]) | move(0, 0, LIFT)
   | mat("frame_white", color=(0.90, 0.91, 0.92), metallic=0.15, roughness=0.35)
 arm_hinges = cyl(13, 50, axis=y, at=[(PX, CY, PZ), (PX, -CY, PZ)]) | move(0, 0, LIFT)
   | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
-arm_beams = box(284, 34, 24, at=[(100, CY, 639), (100, -CY, 639)]) | move(-PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
+arm_hinge_cheeks = box(46, 6, 68, at=[(-46, CY + 20.5, 624), (-46, CY - 20.5, 624), (-46, 20.5 - CY, 624), (-46, -CY - 20.5, 624)]) | move(0, 0, LIFT)
   | mat("frame_white", color=(0.90, 0.91, 0.92), metallic=0.15, roughness=0.35)
-arm_extensions = box(236, 24, 16, at=[(107, CY, 639), (107, -CY, 639)]) | move(ARMX - PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
+arm_beams = box(284, 34, 40, at=[(100, CY, 632), (100, -CY, 632)]) | move(-PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
+  | mat("frame_white", color=(0.90, 0.91, 0.92), metallic=0.15, roughness=0.35)
+arm_extensions = box(236, 26, 32, at=[(107, CY, 632), (107, -CY, 632)]) | move(ARMX - PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
   | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
 arm_pads = [box(174, 62, 28) | bevel(all, 10, segs=4) | move(87, y, 663) for y in [CY, -CY]] | move(-PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
   | mat("dark_soft", color=(0.16, 0.17, 0.19), roughness=0.8)
@@ -109,7 +114,7 @@ arm_pads_rear = [box(120, 62, 28) | bevel(all, 10, segs=4) | move(-138, y, 655 +
 hand_grips = [tube([(215, y, 640), (250, y, 655), (375, y, 655)], r=17) for y in [CY, -CY]]
   | move(ARMX - PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
   | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
-sling_hooks = [tube([(245, y, 652), (245, y, 685), (262, y, 694), (276, y, 684)], r=6) for y in [CY - 24, 24 - CY]]
+sling_hooks = [tube([(222, y, 636), (222, y, 676), (245, y, 692), (270, y, 682)], r=8) for y in [CY - 20, 20 - CY]]
   | move(ARMX - PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
   | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
 _gp = [(-138, 370), (185, 370), (185, 560), (178, 590), (160, 612), (135, 622), (-138, 622)]
@@ -135,24 +140,29 @@ column_pins = union([cyl(7, 30, axis=y, at=[(-20, CY + 40, 240), (-20, -CY - 40,
 release_lever = tube([(235, -CY, 625), (270, -CY, 612), (360, -CY, 606)], r=8) | move(ARMX - PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
   | mat("release_green", color=(0.15, 0.65, 0.30), roughness=0.5)
 
-# ================= FOOT PUMP (caretaker, rear) =================
+# ================= FOOT PUMP (caretaker, right side next to the person) =================
 # One pedal drives two equal pump pistons, one per arm ram, so both arms rise together
-pump_block = box(100, 190, 70, at=(-262, 0, 200)) | bevel(all, 8, segs=3)
+PY = -331     # pedal lever line, just outside the right base leg
+pump_block = union([box(100, 36, 66, at=(80, PY, 152)), box(22, 36, 60, at=(41, PY, 210))]) | bevel(all, 4, segs=2)
   | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
-pump_cylinders = cyl(15, 46, at=[(-262, 45, 256), (-262, -45, 256)])
+pump_pistons = cyl(7, 46, at=[(84, PY + 9, 204), (84, PY - 9, 204)])
   | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
-pump_pedal = union([box(116, 16, 14, at=(-350, 0, 232)), box(56, 120, 14, at=(-400, 0, 232)) | bevel(vertical, 12, segs=3), cyl(9, 60, axis=y, at=(-300, 0, 232))])
+pedal_lever = box(293, 14, 32, at=(182.5, PY, 236)) | move(-41, 0, -232) | rot(0, -PEDAL, 0) | move(41, 0, 232)
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+pedal_tread = box(72, 88, 12) | bevel(vertical, 10, segs=3) | move(0, -50, 0) | rot(-FOLD, 0, 0) | move(325 - 41, PY - 1, 16) | rot(0, -PEDAL, 0) | move(41, 0, 232)
   | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
 brake_bar = tube([(-372, -300, 104), (-372, 300, 104)], r=8)
   | mat("signal_orange", color=(0.96, 0.45, 0.08), roughness=0.45)
-hoses = [tube(bezier([(-215, 60 * k, 200), (-120, 200 * k, 200), (30, 275 * k, 185), (110, 284 * k, 220), (112, 292 * k, 330 + LIFT * 0.6), (66, 292 * k, 372 + LIFT)], segs=28), r=5) for k in [1, -1]]
+hose_right = tube(bezier([(118, PY, 180), (150, PY, 200), (140, -312, 260 + LIFT * 0.3), (112, -300, 316 + LIFT * 0.6), (66, -292, 358 + LIFT)], segs=28), r=5)
   | mat("rubber", color=(0.13, 0.13, 0.14), roughness=0.85)
-# Lowering valve lever on the push handle: hold to lower, let go to stop
-lowering_lever = tube([(-405, 60, 938), (-420, 70, 928), (-420, 170, 928)], r=6) | move(0, 0, LIFT)
+hose_left = tube([(40, PY, 145), (-10, -322, 142), (-338, -322, 142), (-344, -312, 142), (-344, 312, 142), (-338, 322, 142), (60, 322, 142), (100, 318, 160)] + bezier([(118, 314, 185), (150, 312, 230), (140, 306, 260 + LIFT * 0.3), (112, 298, 316 + LIFT * 0.6), (66, 292, 358 + LIFT)], segs=24), r=5)
+  | mat("rubber", color=(0.13, 0.13, 0.14), roughness=0.85)
+# Lowering lever on the right column sleeve, in reach from beside the person: hold to lower, let go to stop
+lowering_lever = union([box(30, 12, 30, at=(-20, -327, 575)), tube([(-20, -336, 575), (90, -336, 583)], r=7)]) | move(0, 0, LIFT)
   | mat("release_green", color=(0.15, 0.65, 0.30), roughness=0.5)
 
 # ================= MECHANICAL INTERLOCKS =================
-# Leg plungers: the pump only builds pressure when both base legs are fully out
+# Leg plungers: the pump only builds pressure when both base legs are fully out (and the brake bar is down)
 leg_valves = box(34, 14, 26, at=[(382, CY + 27, 145), (382, -CY - 27, 145)])
   | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
 # Cams on the knee pad posts block the turntable lock until the pads are parked
@@ -161,20 +171,20 @@ post_cams = [cyl(24, 9, at=(258, y, 172)) | cut(box(20, 12, 20, at=(258 + 22, y,
 
 # ================= PULL-UP LIFT PARTS =================
 # Hydraulic arm rams: from a bracket on each sleeve to the underside of each lifting arm
-_qx = PX + 190 * cos(ARM * pi / 180) + 18 * sin(ARM * pi / 180)
-_qz = PZ + LIFT + 190 * sin(ARM * pi / 180) - 18 * cos(ARM * pi / 180)
-_ql = sqrt((_qx - 55) * (_qx - 55) + (_qz - 395 - LIFT) * (_qz - 395 - LIFT))
+_qx = PX + 190 * cos(ARM * pi / 180) + 32 * sin(ARM * pi / 180)
+_qz = PZ + LIFT + 190 * sin(ARM * pi / 180) - 32 * cos(ARM * pi / 180)
+_ql = sqrt((_qx - 55) * (_qx - 55) + (_qz - 381 - LIFT) * (_qz - 381 - LIFT))
 _qu = (_qx - 55) / _ql
-_qw = (_qz - 395 - LIFT) / _ql
-arm_ram_bodies = [tube([(55, y, 395 + LIFT), (55 + 165 * _qu, y, 395 + LIFT + 165 * _qw)], r=17) for y in [CY, -CY]]
+_qw = (_qz - 381 - LIFT) / _ql
+arm_ram_bodies = [tube([(55, y, 381 + LIFT), (55 + 165 * _qu, y, 381 + LIFT + 165 * _qw)], r=17) for y in [CY, -CY]]
   | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
-arm_ram_rods = [tube([(55 + 150 * _qu, y, 395 + LIFT + 150 * _qw), (_qx, y, _qz)], r=8) for y in [CY, -CY]]
+arm_ram_rods = [tube([(55 + 150 * _qu, y, 381 + LIFT + 150 * _qw), (_qx, y, _qz)], r=8) for y in [CY, -CY]]
   | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
-arm_ram_brackets = box(50, 24, 30, at=[(42, CY, 395), (42, -CY, 395)]) | move(0, 0, LIFT)
+arm_ram_brackets = box(50, 24, 30, at=[(42, CY, 381), (42, -CY, 381)]) | move(0, 0, LIFT)
   | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
 
 # Knee pads on posts fixed to the base, swung in for lift mode
-knee_posts = cyl(12, 350, z0=165, at=[(258, CY, 0), (258, -CY, 0)])
+knee_posts = cyl(15, 350, z0=165, at=[(258, CY, 0), (258, -CY, 0)])
   | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
 _kpad = box(120, 36, 130) | bevel(all, 14, segs=4) | rot(0, 0, KNEE - KNEE * 90 / 68) | move(180, 0, 495)
 _karm = box(160, 16, 26, at=(76, 0, 495))

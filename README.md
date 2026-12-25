@@ -11,9 +11,14 @@
 Also here: [files in each folder](#files-in-each-folder), [license](#license)
 
 ## Sit-to-stand aid
-A non-electric chair and standing lift in one, with a rotating footplate. Concept only, not ready for use by a person.
+A non-electric chair and standing lift in one, with a rotating footplate, for users up to 100 kg. Concept only, not ready for use by a person.
 
-![Sit-to-stand aid](sit-to-stand-aid/preview_iso.png)
+| Version | Pump pedal |
+|---|---|
+| [Version 1](sit-to-stand-aid/version-1/) | Fixed at the rear |
+| [Version 2](sit-to-stand-aid/version-2/) | Folds out at the side, so one caretaker can pump and steady the user |
+
+![Sit-to-stand aid, version 2](sit-to-stand-aid/version-2/preview_iso.png)
 
 [Model files and README](sit-to-stand-aid/)
 
@@ -32,6 +37,8 @@ An electric wheelchair that climbs stairs on tracks and raises the user to stand
 | `.stl` | Mesh of the default pose |
 | `preview_*.png` | Preview images |
 | `blueprint.svg` | Blueprint drawing |
+| `motion.mp4` | Animation, where included |
+| `tools/` | Calculation scripts, where included |
 
 ## License
 [MIT](LICENSE), copyright 2026 r0nt3ch.

@@ -1,0 +1,221 @@
+# Two-in-one sit-to-stand aid, NON-ELECTRIC, VERSION 1 (rear pump pedal)
+# Chair mode: gas springs raise the seat. Lift mode: a foot pump raises the lifting arms.
+# Maximum user weight 100 kg. Wall thicknesses are in README.md.
+# Z-up, X = forward, millimetres. Change the pose values and re-run.
+units("mm")
+
+LIFT = 0      # carriage travel on gas springs, 0 to 220. Lift mode uses 220, pinned
+TILT = 0      # chair mode: seat tilt about its front edge, 0 to 22 degrees. Tilt leads, lift follows
+ARM = 0       # lift mode: armrests swing up as lifting arms (foot pump), 0 to 55 degrees
+ARMX = 0      # lift mode: arm extension, 0 or 170
+LEGX = 0      # lift mode: base leg extension, 0 or 240
+PLATE = 0     # turntable slide: 0 = parked at the rear, 480 = under the feet
+TURN = 0      # turntable rotation: 0 = facing the backrest, 180 = facing out, ready to sit
+KNEE = 0      # knee pads: 0 = parked along the legs, 68 = swung in front of the shins
+
+PX = -50      # lifting arm hinge, x
+PZ = 640      # lifting arm hinge, z (carriage down)
+HX = 195      # seat hinge, x
+HZ = 372      # seat hinge, z (seated)
+CY = 292      # lifting column centre, y
+
+# ================= FIXED BASE =================
+base_frame = union([
+    box(730, 40, 40, at=[(35, CY, 145), (35, -CY, 145)]),
+    box(40, 584, 40, at=(-300, 0, 145)),
+    box(150, 44, 14, at=[(-20, CY, 172), (-20, -CY, 172)])
+  ]) | mat("frame_white", color=(0.90, 0.91, 0.92), metallic=0.15, roughness=0.35)
+base_caps = box(8, 42, 42, at=[(-332, CY, 145), (-332, -CY, 145)])
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+leg_extensions = box(460, 32, 32, at=[(195 + LEGX, CY, 145), (195 + LEGX, -CY, 145)])
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+leg_ends = box(70, 40, 40, at=[(437 + LEGX, CY, 145), (437 + LEGX, -CY, 145)]) | bevel(vertical, 8, segs=3)
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+# Inner lifting columns stay fixed to the base, the outer sleeves ride up them
+columns = box(70, 40, 440, z0=165, at=[(-20, CY, 0), (-20, -CY, 0)])
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+
+# Castors (100 mm, braked)
+_cast = [(440 + LEGX, CY), (440 + LEGX, -CY), (-300, CY), (-300, -CY)]
+castor_tyres = cyl(50, 26, axis=y, segs=40, at=[(x - 22, y, 50) for (x, y) in _cast])
+  | mat("rubber", color=(0.13, 0.13, 0.14), roughness=0.85)
+castor_hubs = cyl(30, 29, axis=y, segs=32, at=[(x - 22, y, 50) for (x, y) in _cast])
+  | mat("hub_grey", color=(0.62, 0.65, 0.68), roughness=0.5)
+castor_forks = union([
+    box(46, 5, 72, at=[(x - 14, y + 18, 78) for (x, y) in _cast] + [(x - 14, y - 18, 78) for (x, y) in _cast]),
+    box(54, 41, 8, at=[(x - 10, y, 114) for (x, y) in _cast]),
+    cyl(13, 14, at=[(x, y, 121) for (x, y) in _cast])
+  ]) | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+castor_brakes = box(42, 30, 9, rot=(0, -18, 0), at=[(x - 62, y, 108) for (x, y) in _cast])
+  | mat("signal_orange", color=(0.96, 0.45, 0.08), roughness=0.45)
+
+
+# ================= LIFTING CARRIAGE (moves by LIFT) =================
+sleeves = [box(92, 60, 403, z0=205, at=(-20, y, 0)) | bevel(vertical, 9, segs=3) | cut(box(76, 45, 480, z0=160, at=(-20, y, 0))) for y in [CY, -CY]]
+  | move(0, 0, LIFT)
+  | mat("frame_white", color=(0.90, 0.91, 0.92), metallic=0.15, roughness=0.35)
+
+carriage = union([
+    box(480, 26, 40, at=[(-30, 250, 362), (-30, -250, 362)]),
+    box(28, 500, 26, at=[(-252, 0, 355), (85, 0, 349)]),
+    cyl(11, 500, axis=y, at=(HX, 0, HZ))
+  ]) | move(0, 0, LIFT)
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+
+# Hanger that carries the lower end of the seat gas springs
+_hang = [(45, 338), (125, 338), (98, 150), (62, 150)]
+spring_hanger = [extrude2d(_hang, -4, 4) | rot(90, 0, 0) | move(0, y, LIFT) for y in [-30, 30]]
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+
+# Seat gas springs (lockable pair), drawn between their pins for any pose
+_ax = 80
+_az = 165 + LIFT
+_bx = HX - 255 * cos(TILT * pi / 180) - 18 * sin(TILT * pi / 180)
+_bz = HZ + LIFT + 255 * sin(TILT * pi / 180) - 18 * cos(TILT * pi / 180)
+_al = sqrt((_bx - _ax) * (_bx - _ax) + (_bz - _az) * (_bz - _az))
+_ux = (_bx - _ax) / _al
+_uz = (_bz - _az) / _al
+seat_spring_bodies = [tube([(_ax, y, _az), (_ax + 165 * _ux, y, _az + 165 * _uz)], r=11) for y in [-13, 13]]
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+seat_spring_rods = [tube([(_ax + 150 * _ux, y, _az + 150 * _uz), (_bx, y, _bz)], r=5) for y in [-13, 13]]
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+spring_pins = cyl(7, 76, axis=y, at=[(_ax, 0, _az), (_bx, 0, _bz)])
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+
+# Backrest and caretaker push handle
+_bk = 8
+back_tubes = [tube([(-252, y, 355), (-275, y, 480), (-328, y, 860), (-345, y, 925), (-385, y, 960)], r=13) for y in [-175, 175]]
+  | move(-20, 0, LIFT)
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+push_handle = tube([(-385, -200, 960), (-385, 200, 960)], r=16) | move(-20, 0, LIFT)
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+back_pad = box(48, 430, 420) | bevel(all, 16, segs=4) | rot(0, -_bk, 0) | move(-291, 0, 690 + LIFT)
+  | mat("cushion_teal", color=(0.05, 0.42, 0.45), roughness=0.75)
+lumbar_pad = box(26, 340, 120) | bevel(all, 11, segs=4) | rot(0, -_bk, 0) | move(-261, 0, 585 + LIFT)
+  | mat("cushion_light", color=(0.12, 0.55, 0.57), roughness=0.75)
+
+# Armrests: rise with the seat, become handrails when standing
+arm_rear_brackets = box(140, 34, 34, at=[(-125, CY, 625), (-125, -CY, 625)]) | move(0, 0, LIFT)
+  | mat("frame_white", color=(0.90, 0.91, 0.92), metallic=0.15, roughness=0.35)
+arm_hinges = cyl(13, 50, axis=y, at=[(PX, CY, PZ), (PX, -CY, PZ)]) | move(0, 0, LIFT)
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+arm_hinge_cheeks = box(46, 6, 68, at=[(-46, CY + 20.5, 624), (-46, CY - 20.5, 624), (-46, 20.5 - CY, 624), (-46, -CY - 20.5, 624)]) | move(0, 0, LIFT)
+  | mat("frame_white", color=(0.90, 0.91, 0.92), metallic=0.15, roughness=0.35)
+arm_beams = box(284, 34, 40, at=[(100, CY, 632), (100, -CY, 632)]) | move(-PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
+  | mat("frame_white", color=(0.90, 0.91, 0.92), metallic=0.15, roughness=0.35)
+arm_extensions = box(236, 26, 32, at=[(107, CY, 632), (107, -CY, 632)]) | move(ARMX - PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+arm_pads = [box(174, 62, 28) | bevel(all, 10, segs=4) | move(87, y, 663) for y in [CY, -CY]] | move(-PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
+  | mat("dark_soft", color=(0.16, 0.17, 0.19), roughness=0.8)
+arm_pads_rear = [box(120, 62, 28) | bevel(all, 10, segs=4) | move(-138, y, 655 + LIFT) for y in [CY, -CY]]
+  | mat("dark_soft", color=(0.16, 0.17, 0.19), roughness=0.8)
+hand_grips = [tube([(215, y, 640), (250, y, 655), (375, y, 655)], r=17) for y in [CY, -CY]]
+  | move(ARMX - PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+sling_hooks = [tube([(222, y, 636), (222, y, 676), (245, y, 692), (270, y, 682)], r=8) for y in [CY - 20, 20 - CY]]
+  | move(ARMX - PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+_gp = [(-138, 370), (185, 370), (185, 560), (178, 590), (160, 612), (135, 622), (-138, 622)]
+side_guards = [extrude2d(_gp, -3, 3) | rot(90, 0, 0) | move(0, y, LIFT) for y in [253, -253]]
+  | mat("guard_grey", color=(0.78, 0.82, 0.84), roughness=0.5)
+
+brake_lever = tube([(235, CY, 625), (270, CY, 612), (360, CY, 606)], r=7) | move(ARMX - PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+
+# Carriage gas springs (lockable), one behind each column
+carriage_spring_bodies = [tube([(-84, y, 179), (-84, y, 425)], r=12) for y in [CY, -CY]]
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+carriage_spring_rods = [tube([(-84, y, 415), (-84, y, 512 + LIFT)], r=5) for y in [CY, -CY]]
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+carriage_spring_brackets = box(40, 26, 14, at=[(-82, CY, 516), (-82, -CY, 516)]) | move(0, 0, LIFT)
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+
+# Pull pins: hold the carriage at a chosen height, and set the user's stop height
+column_pins = union([cyl(7, 30, axis=y, at=[(-20, CY + 40, 240), (-20, -CY - 40, 240)]), cyl(14, 10, axis=y, at=[(-20, CY + 58, 240), (-20, -CY - 58, 240)])]) | move(0, 0, LIFT)
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+
+# Seat release lever under the right grip: squeeze to move, let go to lock
+release_lever = tube([(235, -CY, 625), (270, -CY, 612), (360, -CY, 606)], r=8) | move(ARMX - PX, 0, -PZ) | rot(0, -ARM, 0) | move(PX, 0, PZ + LIFT)
+  | mat("release_green", color=(0.15, 0.65, 0.30), roughness=0.5)
+
+# ================= FOOT PUMP (caretaker, rear) =================
+# One pedal drives two equal pump pistons, one per arm ram, so both arms rise together
+pump_block = box(100, 190, 70, at=(-262, 0, 200)) | bevel(all, 8, segs=3)
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+pump_cylinders = cyl(15, 46, at=[(-262, 45, 256), (-262, -45, 256)])
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+pump_pedal = union([box(116, 16, 14, at=(-350, 0, 232)), box(56, 120, 14, at=(-400, 0, 232)) | bevel(vertical, 12, segs=3), cyl(9, 60, axis=y, at=(-300, 0, 232))])
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+brake_bar = tube([(-372, -300, 104), (-372, 300, 104)], r=8)
+  | mat("signal_orange", color=(0.96, 0.45, 0.08), roughness=0.45)
+hoses = [tube(bezier([(-215, 60 * k, 200), (-120, 200 * k, 200), (30, 275 * k, 185), (110, 284 * k, 220), (112, 292 * k, 316 + LIFT * 0.6), (66, 292 * k, 358 + LIFT)], segs=28), r=5) for k in [1, -1]]
+  | mat("rubber", color=(0.13, 0.13, 0.14), roughness=0.85)
+# Lowering valve lever on the push handle: hold to lower, let go to stop
+lowering_lever = tube([(-405, 60, 938), (-420, 70, 928), (-420, 170, 928)], r=6) | move(0, 0, LIFT)
+  | mat("release_green", color=(0.15, 0.65, 0.30), roughness=0.5)
+
+# ================= MECHANICAL INTERLOCKS =================
+# Leg plungers: the pump only builds pressure when both base legs are fully out
+leg_valves = box(34, 14, 26, at=[(382, CY + 27, 145), (382, -CY - 27, 145)])
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+# Cams on the knee pad posts block the turntable lock until the pads are parked
+post_cams = [cyl(24, 9, at=(258, y, 172)) | cut(box(20, 12, 20, at=(258 + 22, y, 172))) for y in [CY, -CY]]
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+
+# ================= PULL-UP LIFT PARTS =================
+# Hydraulic arm rams: from a bracket on each sleeve to the underside of each lifting arm
+_qx = PX + 190 * cos(ARM * pi / 180) + 32 * sin(ARM * pi / 180)
+_qz = PZ + LIFT + 190 * sin(ARM * pi / 180) - 32 * cos(ARM * pi / 180)
+_ql = sqrt((_qx - 55) * (_qx - 55) + (_qz - 381 - LIFT) * (_qz - 381 - LIFT))
+_qu = (_qx - 55) / _ql
+_qw = (_qz - 381 - LIFT) / _ql
+arm_ram_bodies = [tube([(55, y, 381 + LIFT), (55 + 165 * _qu, y, 381 + LIFT + 165 * _qw)], r=17) for y in [CY, -CY]]
+  | mat("dark_plastic", color=(0.10, 0.11, 0.13), roughness=0.6)
+arm_ram_rods = [tube([(55 + 150 * _qu, y, 381 + LIFT + 150 * _qw), (_qx, y, _qz)], r=8) for y in [CY, -CY]]
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+arm_ram_brackets = box(50, 24, 30, at=[(42, CY, 381), (42, -CY, 381)]) | move(0, 0, LIFT)
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+
+# Knee pads on posts fixed to the base, swung in for lift mode
+knee_posts = cyl(15, 350, z0=165, at=[(258, CY, 0), (258, -CY, 0)])
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+_kpad = box(120, 36, 130) | bevel(all, 14, segs=4) | rot(0, 0, KNEE - KNEE * 90 / 68) | move(180, 0, 495)
+_karm = box(160, 16, 26, at=(76, 0, 495))
+knee_pad_left = _kpad | rot(0, 0, -KNEE) | move(258, CY, 0)
+  | mat("cushion_teal", color=(0.05, 0.42, 0.45), roughness=0.75)
+knee_pad_right = _kpad | mirror(y) | rot(0, 0, KNEE) | move(258, -CY, 0)
+  | mat("cushion_teal", color=(0.05, 0.42, 0.45), roughness=0.75)
+knee_arm_left = _karm | rot(0, 0, -KNEE) | move(258, CY, 0)
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+knee_arm_right = _karm | rot(0, 0, KNEE) | move(258, -CY, 0)
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+
+# Rotating footplate: a carrier slides along the base legs, the turntable turns on it
+TX = -80 + PLATE
+turntable_carrier = union([
+    box(260, 452, 8, at=(TX, 0, 18)),
+    box(60, 6, 126, at=[(TX, 223, 77), (TX, -223, 77)]),
+    box(60, 52, 6, at=[(TX, 246, 137), (TX, -246, 137)])
+  ]) | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+turntable_bearing = pipe(110, 80, 6) | move(TX, 0, 25)
+  | mat("steel", color=(0.72, 0.74, 0.77), metallic=0.9, roughness=0.25)
+turntable = cyl(208, 10, segs=72, at=(TX, 0, 33))
+  | mat("turntable_grey", color=(0.45, 0.49, 0.53), metallic=0.3, roughness=0.6)
+# Foot outlines and direction arrow turn with the disc
+_foot = [(-125, -40), (90, -44), (122, -22), (122, 22), (90, 44), (-125, 40)]
+_arrow = [(-60, -8), (20, -8), (20, -26), (62, 0), (20, 26), (20, 8), (-60, 8)]
+turntable_marks = union([extrude2d(_foot, 37, 40) | move(0, 112, 0), extrude2d(_foot, 37, 40) | move(0, -112, 0), extrude2d(_arrow, 37, 40)])
+  | rot(0, 0, 180 + TURN) | move(TX, 0, 0)
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+# Caretaker's lock lever, with stops every 90 degrees
+turntable_lock = union([box(16, 10, 80, at=(TX + 45, -233, 70)), box(46, 34, 10, at=(TX + 60, -246, 106))])
+  | mat("grip_orange", color=(0.96, 0.45, 0.08), roughness=0.6)
+
+# ================= SEAT (moves by LIFT, tilts by TILT about the front hinge) =================
+seat_pan = box(425, 440, 12, at=(-20, 0, 384)) | move(-HX, 0, -HZ) | rot(0, TILT, 0) | move(HX, 0, HZ + LIFT)
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+seat_lug = box(36, 44, 34, at=(-60, 0, 362)) | move(-HX, 0, -HZ) | rot(0, TILT, 0) | move(HX, 0, HZ + LIFT)
+  | mat("frame_dark", color=(0.22, 0.25, 0.29), metallic=0.6, roughness=0.4)
+_cush = [(-228, 390), (200, 390), (212, 398), (214, 410), (206, 421), (188, 428), (150, 431), (-215, 431), (-228, 420)]
+seat_cushion = extrude2d(_cush, -218, 218) | rot(90, 0, 0) | move(-HX, 0, -HZ) | rot(0, TILT, 0) | move(HX, 0, HZ + LIFT)
+  | mat("cushion_teal", color=(0.05, 0.42, 0.45), roughness=0.75)
